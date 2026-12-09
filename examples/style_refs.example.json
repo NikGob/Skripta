@@ -1,0 +1,19 @@
+{
+  "styles": [
+    {
+      "image": "strip_0001.png",
+      "text": "the quick brown fox jumps over the lazy dog",
+      "prepared": false
+    },
+    {
+      "image": "strip_0002.png",
+      "text": "pack my box with five dozen liquor jugs",
+      "prepared": false
+    },
+    {
+      "image": "strip_0003.png",
+      "text": "how vexingly quick daft zebras jump",
+      "prepared": true
+    }
+  ]
+}

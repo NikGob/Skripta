@@ -1,0 +1,11 @@
+# A note to myself
+
+This is an example note for Skripta. It shows plain paragraphs, a heading line and a little inline markup, so you can see how a real note looks before you fine-tune on your own handwriting.
+
+Write as you normally would: natural sentences, a few lists and the occasional ==underlined phrase== for emphasis. The layout engine wraps lines like a person does, hyphenates long words and keeps the right margin tidy.
+
+- Use [u1:short tags] for single underlines.
+- Use [dash:dashed spans] for definitions.
+- Use ~~wavy underlines~~ for anything you would mark twice.
+
+Have fun, and keep the pen moving.

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skripta - Scan library</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2733; --muted: #63707d;
+    --line: #d9dee4; --accent: #2f6fed; --accent-dark: #1d4fb8; --danger: #c23616;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .counts { color: var(--muted); font-size: 12.5px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 60px; display: grid; gap: 18px; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  section.panel h2 { font-size: 14.5px; margin: 0 0 12px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type=text], input:not([type]), select {
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: #fff; color: var(--ink);
+  }
+  input.wide { flex: 1 1 240px; min-width: 200px; }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-dark); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.danger { color: var(--danger); border-color: #e6b8b0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .status { font-size: 12.5px; color: var(--muted); min-height: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; }
+  .card:hover { border-color: var(--accent); }
+  .card img { width: 100%; height: 150px; object-fit: contain; background: #eceef1; display: block; }
+  .card .cap { padding: 5px 7px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { color: var(--accent); font-weight: 600; }
+  #overlay { position: fixed; inset: 0; background: rgba(18, 24, 32, .72); display: none; z-index: 50; }
+  #overlay .win { position: absolute; inset: 40px; background: var(--panel); border-radius: 12px; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  #overlay .win .bar { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  #crop-stage { position: relative; overflow: auto; background: #2b3440; }
+  #crop-stage img { display: block; max-width: none; }
+  #sel-rect { position: absolute; border: 2px solid #ffd34d; background: rgba(255, 211, 77, .18); display: none; pointer-events: none; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #eef2f7; color: var(--muted); font-size: 11.5px; margin-right: 4px; }
+  .rating { font-weight: 600; }
+  .muted { color: var(--muted); }
+  .right { margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skripta - Scan library</h1>
+  <span class="counts" id="counts">loading...</span>
+</header>
+<main>
+  <section class="panel">
+    <h2>Sources</h2>
+    <div class="row">
+      <input id="src-name" type="text" placeholder="Source name" style="width:180px">
+      <input id="src-path" class="wide" type="text" placeholder="Folder with scans (PDF / images)">
+      <button class="primary" id="btn-add-source">Add source</button>
+      <button id="btn-scan">Scan library</button>
+      <span class="status" id="scan-status"></span>
+    </div>
+    <table id="sources-table" style="margin-top:10px">
+      <thead><tr><th>Name</th><th>Path</th><th>Last scan</th><th>Enabled</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Pages</h2>
+    <div class="row">
+      <input id="query" class="wide" type="text" placeholder="Semantic search across indexed pages (or leave empty for recent pages)">
+      <button class="primary" id="btn-search">Search</button>
+    </div>
+    <div class="status" id="pages-status" style="margin-top:8px"></div>
+    <div class="grid" id="pages-grid" style="margin-top:8px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Dataset curation</h2>
+    <div class="status" id="crops-status"></div>
+    <table id="crops-table">
+      <thead><tr><th>Text</th><th>Page</th><th>Box</th><th>Rating</th><th>Split</th><th>Tags</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row" style="margin-top:14px">
+      <span class="muted">Export crops rated at least</span>
+      <select id="export-min-rating"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option></select>
+      <span class="muted">split</span>
+      <select id="export-split"><option value="">any</option><option>train</option><option>val</option><option>unsorted</option></select>
+      <input id="export-dir" class="wide" type="text" placeholder="Export directory (default: library crops folder)">
+      <button class="primary" id="btn-export">Export dataset crops</button>
+      <span class="status" id="export-status"></span>
+    </div>
+  </section>
+</main>
+
+<div id="overlay">
+  <div class="win">
+    <div class="bar">
+      <strong id="crop-title">Crop page</strong>
+      <span class="status" id="crop-hint">Drag on the page to mark a word crop, then type its text.</span>
+      <button class="right" id="btn-close-crop">Close</button>
+    </div>
+    <div id="crop-stage">
+      <img id="crop-img" alt="page">
+      <div id="sel-rect"></div>
+    </div>
+    <div class="bar">
+      <input id="crop-text" type="text" placeholder="Transcript of the marked crop" style="flex:1 1 300px">
+      <input id="crop-tags" type="text" placeholder="tags, comma separated" style="width:200px">
+      <button class="primary" id="btn-save-crop" disabled>Save crop</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts) => {
+  const res = await fetch(path, opts ? { headers: { "Content-Type": "application/json" }, ...opts } : undefined);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.status);
+  return res.json();
+};
+
+let scanTimer = null;
+let cropPage = null;   // page object open in the crop editor
+let sel = null;         // selection in natural image coordinates
+
+function fmtName(p) { return String(p || "").split(/[\\/]/).pop(); }
+
+async function loadState() {
+  const st = await api("/api/state");
+  const c = st.counts;
+  $("counts").textContent = `${c.sources} sources - ${c.scans} scans - ${c.pages} pages - ${c.crops} crops`;
+  if (!$("src-path").placeholder.includes("suggestion") && st.suggestions.length) {
+    $("src-path").placeholder = `Folder with scans, e.g. ${st.suggestions[0]}`;
+  }
+  renderSources(st.sources);
+  return st;
+}
+
+function renderSources(sources) {
+  const tb = $("sources-table").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const s of sources) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(s.name)}</td>
+      <td class="muted">${escapeHtml(s.path)}</td>
+      <td class="muted">${escapeHtml(s.last_scan_at || "never")}</td>
+      <td><input type="checkbox" ${s.enabled ? "checked" : ""}></td>
+      <td><button class="danger">Remove</button></td>`;
+    tr.querySelector("input").addEventListener("change", async (e) => {
+      await api(`/api/sources/${s.id}`, { method: "PATCH", body: JSON.stringify({ enabled: e.target.checked }) });
+      await loadState();
+    });
+    tr.querySelector("button").addEventListener("click", async () => {
+      if (!confirm(`Remove source "${s.name}" and its indexed scans?`)) return;
+      await api(`/api/sources/${s.id}`, { method: "DELETE" });
+      await Promise.all([loadState(), loadCrops(), loadPages("")]);
+    });
+    tb.appendChild(tr);
+  }
+}
+
+async function startScan() {
+  $("btn-scan").disabled = true;
+  $("scan-status").textContent = "scan running...";
+  const r = await api("/api/scan", { method: "POST" });
+  if (!r.started) $("scan-status").textContent = "a scan is already running";
+  scanTimer = setInterval(pollScan, 1500);
+}
+
+async function pollScan() {
+  const st = await api("/api/scan/status");
+  if (st.running) return;
+  clearInterval(scanTimer);
+  $("btn-scan").disabled = false;
+  const l = st.last || {};
+  const err = (l.errors || []).length ? ` (${l.errors.length} errors)` : "";
+  $("scan-status").textContent = `scanned ${l.files_seen || 0} files, imported ${l.files_imported || 0}, ${l.pages_indexed || 0} pages${err}`;
+  await Promise.all([loadState(), loadPages($("query").value.trim())]);
+}
+
+async function loadPages(query) {
+  const pages = await api(`/api/pages?query=${encodeURIComponent(query)}&limit=60`);
+  $("pages-status").textContent = query ? `${pages.length} matching pages` : `${pages.length} recent pages`;
+  const grid = $("pages-grid");
+  grid.innerHTML = "";
+  for (const p of pages) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<img loading="lazy" src="/api/page_image/${p.id}" alt="page">
+      <div class="cap">${p.score !== undefined ? `<span class="score">${p.score.toFixed(2)}</span> ` : ""}${escapeHtml(fmtName(p.image_path))}</div>`;
+    card.addEventListener("click", () => openCropEditor(p));
+    grid.appendChild(card);
+  }
+}
+
+function openCropEditor(page) {
+  cropPage = page;
+  sel = null;
+  $("sel-rect").style.display = "none";
+  $("btn-save-crop").disabled = true;
+  $("crop-text").value = "";
+  $("crop-tags").value = "";
+  $("crop-title").textContent = `Crop page ${page.id} - ${fmtName(page.image_path)}`;
+  const img = $("crop-img");
+  img.src = `/api/page_image/${page.id}`;
+  $("overlay").style.display = "block";
+  $("crop-stage").scrollTop = 0;
+}
+
+function closeCropEditor() {
+  $("overlay").style.display = "none";
+  cropPage = null;
+}
+
+function bindSelection() {
+  const stage = $("crop-stage"), img = $("crop-img"), rect = $("sel-rect");
+  let drag = null;
+  const toImg = (e) => {
+    const r = img.getBoundingClientRect();
+    const sx = img.naturalWidth / r.width, sy = img.naturalHeight / r.height;
+    return { x: Math.max(0, Math.min(img.naturalWidth, (e.clientX - r.left) * sx)),
+             y: Math.max(0, Math.min(img.naturalHeight, (e.clientY - r.top) * sy)) };
+  };
+  stage.addEventListener("mousedown", (e) => {
+    if (e.target !== img && e.target !== stage) return;
+    drag = toImg(e);
+    sel = null;
+    rect.style.display = "none";
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const p = toImg(e);
+    const r = img.getBoundingClientRect();
+    const sx = img.naturalWidth / r.width, sy = img.naturalHeight / r.height;
+    const left = Math.min(drag.x, p.x), top = Math.min(drag.y, p.y);
+    rect.style.display = "block";
+    rect.style.left = `${left / sx}px`;
+    rect.style.top = `${top / sy}px`;
+    rect.style.width = `${Math.abs(p.x - drag.x) / sx}px`;
+    rect.style.height = `${Math.abs(p.y - drag.y) / sy}px`;
+  });
+  window.addEventListener("mouseup", (e) => {
+    if (!drag) return;
+    const p = toImg(e);
+    sel = { x0: Math.round(Math.min(drag.x, p.x)), y0: Math.round(Math.min(drag.y, p.y)),
+            x1: Math.round(Math.max(drag.x, p.x)), y1: Math.round(Math.max(drag.y, p.y)) };
+    drag = null;
+    $("btn-save-crop").disabled = !(sel && sel.x1 - sel.x0 > 4 && sel.y1 - sel.y0 > 4);
+  });
+}
+
+async function saveCrop() {
+  if (!cropPage || !sel) return;
+  const payload = {
+    page_id: cropPage.id, x0: sel.x0, y0: sel.y0, x1: sel.x1, y1: sel.y1,
+    text: $("crop-text").value.trim(),
+    tags: $("crop-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
+    split: "unsorted",
+  };
+  await api("/api/crops", { method: "POST", body: JSON.stringify(payload) });
+  await loadCrops();
+  closeCropEditor();
+}
+
+async function loadCrops() {
+  const crops = await api("/api/crops");
+  $("crops-status").textContent = crops.length ? `${crops.length} curated crops` : "No crops yet - open a page and drag a box around a word.";
+  const tb = $("crops-table").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const c of crops) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(c.text || "(no text)")}</td>
+      <td class="muted">#${c.page_id}</td>
+      <td class="muted">${c.x1 - c.x0}x${c.y1 - c.y0}</td>
+      <td><span class="rating">${"★".repeat(c.rating) || "-"}</span></td>
+      <td><select class="split"><option>unsorted</option><option>train</option><option>val</option><option>junk</option></select></td>
+      <td>${c.tags.map((t) => `<span class="pill">${escapeHtml(t)}</span>`).join("")}</td>
+      <td class="row">
+        <button class="rate" data-d="1">+</button><button class="rate" data-d="-1">-</button>
+        <button class="danger del">Delete</button>
+      </td>`;
+    const splitSel = tr.querySelector("select.split");
+    splitSel.value = c.split;
+    splitSel.addEventListener("change", async () => {
+      await api(`/api/crops/${c.id}`, { method: "PATCH", body: JSON.stringify({ split: splitSel.value }) });
+      await loadCrops();
+    });
+    tr.querySelector(".rate[data-d='1']").addEventListener("click", async () => {
+      await api(`/api/crops/${c.id}`, { method: "PATCH", body: JSON.stringify({ rating: Math.min(5, c.rating + 1) }) });
+      await loadCrops();
+    });
+    tr.querySelector(".rate[data-d='-1']").addEventListener("click", async () => {
+      await api(`/api/crops/${c.id}`, { method: "PATCH", body: JSON.stringify({ rating: Math.max(0, c.rating - 1) }) });
+      await loadCrops();
+    });
+    tr.querySelector(".del").addEventListener("click", async () => {
+      await api(`/api/crops/${c.id}`, { method: "DELETE" });
+      await loadCrops();
+    });
+    tb.appendChild(tr);
+  }
+}
+
+async function exportCrops() {
+  $("btn-export").disabled = true;
+  $("export-status").textContent = "exporting...";
+  try {
+    const payload = {
+      min_rating: parseInt($("export-min-rating").value, 10),
+      split: $("export-split").value || null,
+      out_dir: $("export-dir").value.trim() || null,
+    };
+    const r = await api("/api/export", { method: "POST", body: JSON.stringify(payload) });
+    $("export-status").textContent = `wrote ${r.written} crops to ${r.out_dir}`;
+  } catch (err) {
+    $("export-status").textContent = `export failed: ${err.message}`;
+  } finally {
+    $("btn-export").disabled = false;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+$("btn-add-source").addEventListener("click", async () => {
+  const name = $("src-name").value.trim(), path = $("src-path").value.trim();
+  if (!name || !path) { $("scan-status").textContent = "source needs a name and a path"; return; }
+  try {
+    await api("/api/sources", { method: "POST", body: JSON.stringify({ name, path }) });
+    $("src-name").value = ""; $("src-path").value = "";
+    $("scan-status").textContent = `source "${name}" added - run a scan to index it`;
+    await loadState();
+  } catch (err) { $("scan-status").textContent = err.message; }
+});
+$("btn-scan").addEventListener("click", startScan);
+$("btn-search").addEventListener("click", () => loadPages($("query").value.trim()));
+$("query").addEventListener("keydown", (e) => { if (e.key === "Enter") loadPages($("query").value.trim()); });
+$("btn-close-crop").addEventListener("click", closeCropEditor);
+$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closeCropEditor(); });
+$("btn-save-crop").addEventListener("click", saveCrop);
+$("crop-text").addEventListener("keydown", (e) => { if (e.key === "Enter") saveCrop(); });
+$("btn-export").addEventListener("click", exportCrops);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCropEditor(); });
+bindSelection();
+
+(async function init() {
+  try {
+    await loadState();
+    await Promise.all([loadPages(""), loadCrops()]);
+  } catch (err) {
+    $("counts").textContent = `failed to reach the library API: ${err.message}`;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Skripta",
+  "outputfilename": "Skripta",
+  "frontend:install": "pnpm install",
+  "frontend:build": "pnpm run build",
+  "frontend:dev:watcher": "pnpm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Skripta Contributors",
+    "email": ""
+  },
+  "info": {
+    "productName": "Skripta",
+    "productVersion": "0.1.0",
+    "copyright": "MIT License",
+    "comments": "Local handwriting synthesis studio"
+  }
+}

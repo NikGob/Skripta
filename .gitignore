@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+dist/
+build/
+
+# Local data, models, datasets, scans, outputs
+data/
+models/
+outputs/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+*.db
+*.db-wal
+*.db-shm
+*.npy
+*.npz
+*.pdf
+
+# Environment & secrets
+.env
+.env.local
+
+# Desktop App (Go / Wails / Frontend)
+desktop_app/build/
+desktop_app/frontend/node_modules/
+desktop_app/frontend/dist/
+desktop_app/frontend/*.tsbuildinfo
+desktop_app/frontend/package.json.md5
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,9 @@
+{
+  "symbols": "ABDEFGHKMNQRTXZ0123456789+=°",
+  "min_height_px": 12,
+  "limit_per_symbol": 24,
+  "sources": [
+    {"name": "main", "type": "dataset", "path": "data/datasets/my_hand", "limit_per_symbol": 16},
+    {"name": "extra_sheets", "type": "dir", "path": "scans/word_crops", "limit_per_symbol": 8}
+  ]
+}

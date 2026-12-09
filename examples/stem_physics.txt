@@ -1,0 +1,22 @@
+# Block sliding down a ramp
+
+A block of mass 3 kg starts from rest at the top of a ramp 4 m long inclined at 30°. Friction acts along the ramp with a constant force of 4 N. Find the speed of the block at the bottom and the heat released by friction.
+
+::given
+$m = 3 kg$
+$L = 4 m$
+$\alpha = 30°$
+$F_f = 4 N$
+$g = 10 m/s^2$
+::find
+$v$ — ?
+$Q$ — ?
+::solution
+$h = \frac{L}{2} = 2 m$
+$\frac{1}{2} m v^2 = m g h - F_f \cdot L$
+$v^2 = 2 g h - \frac{2 F_f L}{m} = 40 - 10.7 = 29.3$
+$v = \sqrt{29.3} = 5.4 m/s$
+$Q = F_f \cdot L = 4 \cdot 4 = 16 J$
+::end
+
+==Answer:== $v = 5.4 m/s$, $Q = 16 J$.

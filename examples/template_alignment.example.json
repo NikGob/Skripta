@@ -1,0 +1,27 @@
+{
+  "lined_p1": [
+    {
+      "file": "sheet_a01.png",
+      "digital_to_scan_affine": [
+        [1.0004, -0.0031, -5.2],
+        [0.0029, 0.9998, 8.6]
+      ]
+    },
+    {
+      "file": "sheet_a02.png",
+      "digital_to_scan_affine": [
+        [0.9991, 0.0042, 11.8],
+        [-0.0038, 1.0007, -7.3]
+      ]
+    }
+  ],
+  "lined_p2": [
+    {
+      "file": "sheet_b01.png",
+      "digital_to_scan_affine": [
+        [1.0002, -0.0022, -3.1],
+        [0.0019, 1.0004, 5.9]
+      ]
+    }
+  ]
+}
