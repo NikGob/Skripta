@@ -786,7 +786,10 @@ export function SheetViewer({ job, headerExtra }: { job: JobRecord; headerExtra?
           >
             {showMarkers ? <Eye size={18} /> : <EyeOff size={18} />}
             {pageIssues.length > 0 && (
-              <span className="rail-badge" style={{ top: -2, right: -2 }}>
+              <span
+                className="rail-badge"
+                style={{ top: -4, right: -4, boxShadow: '0 0 0 2px var(--md-surface-container-high)' }}
+              >
                 {pageIssues.length}
               </span>
             )}

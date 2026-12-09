@@ -730,7 +730,6 @@ button:disabled {
   display: inline-grid;
   place-items: center;
   color: var(--md-on-surface-variant);
-  overflow: hidden;
   isolation: isolate;
   flex: none;
   transition: border-radius var(--dur-m) var(--ease-spring), transform var(--dur-s) var(--ease-spring),
@@ -740,6 +739,7 @@ button:disabled {
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: currentColor;
   opacity: 0;
   transition: opacity var(--dur-s) linear;

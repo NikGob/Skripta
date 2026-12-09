@@ -1004,7 +1004,7 @@ class EmuruHandwritingEngine:
                     letters_only = [c for c in txt_clean.lower() if c.isalpha()]
                     j_positions = [idx for idx, c in enumerate(letters_only) if c in ("й", "ё")]
                     need_right = bool(j_positions) and (max(j_positions) / float(max(1, len(letters_only))) >= 0.45)
-                    has_yo = any(c in "ёЁ" for c in txt_clean)
+                    need_marks = sum(2 if c in "ёЁ" else 1 for c in txt_clean if c in "йёЙЁ")
                     marks_found = []
                     for cid in range(1, n_cj):
                         ca = int(st_j[cid, cv2.CC_STAT_AREA])
@@ -1017,8 +1017,8 @@ class EmuruHandwritingEngine:
                                 marks_found.append((ca, cw_c, ch_c, cx_c))
                     if not marks_found:
                         score += 0.85
-                    elif has_yo and len(marks_found) < 2:
-                        # Strongly prefer two crisp separated dots on 'ё' ('подчёркивают', 'зелёные', 'Фёдора') over a merged bar
+                    elif len(marks_found) < need_marks:
+                        # Require 2 crisp dots per 'ё' plus 1 breve per 'й'
                         score += 1.20
 
             # 1b2) Unpinched capital 'З' guard: reject 'З...' words where 'З' shrinks, breaks at top, or disappears into 'а'
